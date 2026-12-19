@@ -1,0 +1,115 @@
+# CI: mỗi lần push lên main hoặc mở Pull Request vào main thì tự kiểm tra project. Chỉ có CI, không có bước triển khai (CD).
+#   1. test-and-build: chạy toàn bộ test JUnit và build file WAR của saltair-backend (không cần database).
+#   2. smoke-test: bật MySQL có sẵn trên máy ảo của GitHub, nạp saltair.sql, chạy file WAR của job 1 trên Tomcat 11
+#      rồi kiểm tra API trang chủ và danh sách sản phẩm trả 200.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Push mới lên cùng nhánh thì hủy lần chạy cũ, đỡ tốn thời gian.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-and-build:
+    name: Test và build WAR
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cài JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      # verify = biên dịch, chạy test, đóng gói WAR. Test thất bại thì job đỏ và PR không nên merge.
+      - name: Test và đóng gói
+        working-directory: saltair-backend
+        run: mvn -B -ntp verify
+
+      - name: Lưu file WAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: saltair-war
+          path: saltair-backend/target/saltair.war
+          retention-days: 7
+
+  smoke-test:
+    name: Chạy thử API trên Tomcat và MySQL
+    needs: test-and-build
+    runs-on: ubuntu-latest
+    env:
+      TOMCAT_VERSION: "11.0.27"
+      CATALINA_HOME: ${{ github.workspace }}/.ci/tomcat
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cài JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Lấy file WAR đã build ở job trước
+        uses: actions/download-artifact@v4
+        with:
+          name: saltair-war
+          path: .ci
+
+      # MySQL 8 có sẵn trên máy ảo ubuntu của GitHub (tài khoản root, mật khẩu root), chỉ cần bật lên rồi chạy script.
+      - name: Bật MySQL và chạy saltair.sql
+        run: |
+          sudo systemctl start mysql.service
+          mysql -uroot -proot < saltair-backend/sql/saltair.sql
+          mysql -uroot -proot -e "SELECT COUNT(*) AS so_san_pham FROM saltair.products"
+
+      - name: Tải Tomcat 11
+        run: |
+          base="https://archive.apache.org/dist/tomcat/tomcat-11/v${TOMCAT_VERSION}/bin/apache-tomcat-${TOMCAT_VERSION}.tar.gz"
+          curl -fsSL --retry 3 -o .ci/tomcat.tar.gz "$base"
+          # Kiểm tra mã băm SHA-512 do Apache công bố trước khi giải nén
+          echo "$(curl -fsSL --retry 3 "$base.sha512" | cut -d' ' -f1)  .ci/tomcat.tar.gz" | sha512sum -c -
+          mkdir -p "$CATALINA_HOME"
+          tar -xzf .ci/tomcat.tar.gz -C "$CATALINA_HOME" --strip-components=1
+          rm -rf "$CATALINA_HOME"/webapps/*
+
+      # File cấu hình trong WAR được ưu tiên hơn thư mục lib của Tomcat, nên giải nén WAR rồi ghi đè db.properties.
+      - name: Triển khai WAR và khởi động Tomcat
+        run: |
+          unzip -q .ci/saltair.war -d "$CATALINA_HOME/webapps/saltair"
+          cat > "$CATALINA_HOME/webapps/saltair/WEB-INF/classes/db.properties" <<'EOF'
+          db.url=jdbc:mysql://localhost:3306/saltair?useUnicode=true&characterEncoding=UTF-8&allowPublicKeyRetrieval=true
+          db.username=root
+          db.password=root
+          EOF
+          "$CATALINA_HOME/bin/startup.sh"
+
+      - name: Chờ web lên, kiểm tra API đọc được dữ liệu mẫu
+        run: |
+          for i in $(seq 1 40); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/saltair/api/home || true)
+            if [ "$code" = "200" ]; then
+              echo "Trang chủ trả về 200 sau $((i * 3)) giây"
+              break
+            fi
+            echo "Lần $i: mã $code, chờ thêm..."
+            sleep 3
+          done
+          test "$code" = "200"
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/saltair/api/products)
+          test "$code" = "200"
+
+      - name: Log của Tomcat khi lỗi
+        if: failure()
+        run: cat "$CATALINA_HOME"/logs/catalina.out || true
+
+      - name: Dừng Tomcat
+        if: always()
+        run: '"$CATALINA_HOME/bin/shutdown.sh" || true'

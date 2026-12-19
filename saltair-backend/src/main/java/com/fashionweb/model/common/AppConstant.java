@@ -1,0 +1,30 @@
+package com.fashionweb.model.common;
+
+/** Hằng số dùng chung: phí ship, số dòng mỗi trang, tên thuộc tính session. Gom một chỗ để đổi một lần. */
+public final class AppConstant {
+
+    /** Chỉ chứa hằng số, không tạo đối tượng. */
+    private AppConstant() {
+    }
+
+    /** Phí ship cố định (VNĐ). Bằng 0 khi đơn dùng voucher hợp lệ. */
+    public static final long SHIPPING_FEE = 30000;
+
+    /** Số sản phẩm mỗi trang ở trang cửa hàng. */
+    public static final int PAGE_SIZE = 12;
+
+    /** Số dòng mỗi trang ở các bảng của Admin. */
+    public static final int ADMIN_PAGE_SIZE = 10;
+
+    /** Số đơn mỗi trang ở trang "Đơn hàng của tôi". */
+    public static final int ORDER_PAGE_SIZE = 5;
+
+    /** Tên thuộc tính Session lưu người dùng đăng nhập (đối tượng User). */
+    public static final String SESSION_USER = "currentUser";
+
+    /** Giỏ của khách chưa đăng nhập: Map&lt;variantId, số lượng&gt; giữ thứ tự thêm. Đăng nhập thì gộp vào giỏ trong DB. */
+    public static final String SESSION_GUEST_CART = "guestCart";
+
+    /** Phiên của admin hết hạn sau 30 phút không thao tác. */
+    public static final int ADMIN_SESSION_SECONDS = 1800;
+}

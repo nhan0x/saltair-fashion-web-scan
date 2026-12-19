@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Địa Chỉ Đã Lưu | SALTAIR</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=fallback" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/variables.css" />
+  <link rel="stylesheet" href="../css/reset.css" />
+  <link rel="stylesheet" href="../css/components.css" />
+  <link rel="stylesheet" href="../css/account.css" />
+  <link rel="stylesheet" href="../css/customer-pages.css" />
+  <link rel="stylesheet" href="../css/mobile.css?v=1" />
+</head>
+<body class="member-portal-body" data-page="addresses">
+
+  <header class="portal-topbar">
+    <div class="portal-topbar-inner">
+      <a href="../index.html" class="portal-brand" aria-label="SALTAIR Trang chủ">
+        <img src="../images/brand/logo-saltair-white.svg" alt="SALTAIR" />
+      </a>
+      <div class="portal-topbar-right" id="portalTopbarRight"></div>
+    </div>
+  </header>
+
+  <main class="account-shell">
+    <div class="account-grid">
+      <aside class="account-sidebar" id="accountSidebar"></aside>
+      <div>
+        <h1 class="portal-section-heading">Địa chỉ đã lưu</h1>
+        <div id="accountNotice" class="notice-banner"></div>
+        <div id="addressList" style="margin-bottom:20px;"></div>
+        <section class="account-card">
+          <div class="account-card-head">
+            <h2 class="account-card-title">Thêm / Cập nhật địa chỉ giao hàng</h2>
+          </div>
+          <form id="addressForm">
+            <input type="hidden" id="addrId" value="0" />
+            <div class="form-row-2">
+              <div class="form-group">
+                <label class="form-label" for="addrReceiver">Họ tên người nhận</label>
+                <input type="text" id="addrReceiver" class="form-control" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="addrPhone">Số điện thoại</label>
+                <input type="tel" id="addrPhone" class="form-control" required />
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="addrLine">Địa chỉ cụ thể (Số nhà, tên đường)</label>
+              <input type="text" id="addrLine" class="form-control" required />
+            </div>
+            <div class="form-row-2">
+              <div class="form-group">
+                <label class="form-label" for="addrWard">Phường / Xã</label>
+                <input type="text" id="addrWard" class="form-control" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="addrDistrict">Quận / Huyện</label>
+                <input type="text" id="addrDistrict" class="form-control" required />
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="addrCity">Tỉnh / Thành phố</label>
+              <input type="text" id="addrCity" class="form-control" placeholder="TP. Hồ Chí Minh" required />
+            </div>
+            <div class="form-group">
+              <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:13.5px;">
+                <input type="checkbox" id="addrDefault" /> Đặt làm địa chỉ giao hàng mặc định
+              </label>
+            </div>
+            <div style="display:flex;gap:10px;">
+              <button type="submit" class="btn btn-primary" style="height:42px;padding:0 24px;background:#0072e5;border-color:#0072e5;">Lưu địa chỉ</button>
+              <button type="button" id="addrResetBtn" class="btn btn-outline" style="height:42px;padding:0 18px;">Làm mới</button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/api.js"></script>
+  <script src="../js/customer-pages.js"></script>
+</body>
+</html>
